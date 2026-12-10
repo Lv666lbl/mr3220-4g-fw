@@ -1,0 +1,33 @@
+name: build-ath79-8m
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container: debian:bullseye
+    timeout-minutes: 400
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential libncurses5-dev gawk git subversion libssl-dev \
+            zlib1g-dev unzip wget python3 rsync bc cpio file time patch \
+            bzip2 xz-utils perl libelf-dev swig
+
+      - name: Build
+        run: bash scripts/build-ath79.sh
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-ath79-23.05
+          path: |
+            out-ath79/*.bin
+            out-ath79/md5sums.txt
+          if-no-files-found: error
+          retention-days: 30
