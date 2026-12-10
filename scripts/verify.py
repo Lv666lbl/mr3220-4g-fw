@@ -41,11 +41,17 @@ def main(path):
           "hw_id 0x%08X == 0x%08X" % (hw_id, TPLINK_HWID_MR3220V2))
     kernel_ofs = be32(data, 128)
     kernel_len = be32(data, 132)
+    rootfs_ofs = be32(data, 136)
+    rootfs_len = be32(data, 140)
     check(kernel_ofs == 0x200, "kernel_ofs 0x%X == 0x200" % kernel_ofs)
-
-    rootfs_ofs = kernel_ofs + kernel_len
-    check(kernel_len > 0 and rootfs_ofs < len(data),
-          "rootfs start 0x%X inside image (kernel_len 0x%X)" % (rootfs_ofs, kernel_len))
+    check(kernel_len > 0, "kernel_len 0x%X > 0" % kernel_len)
+    # mktplinkfw aligns the rootfs start (4 KiB) instead of placing it right
+    # after the kernel, so the header field at 0x88 is authoritative.
+    check(kernel_ofs + kernel_len <= rootfs_ofs <= kernel_ofs + kernel_len + 0xFFF,
+          "rootfs_ofs 0x%X follows kernel end 0x%X"
+          % (rootfs_ofs, kernel_ofs + kernel_len))
+    check(0 < rootfs_ofs < len(data) and rootfs_ofs + rootfs_len <= len(data),
+          "rootfs [0x%X, 0x%X) inside image" % (rootfs_ofs, rootfs_ofs + rootfs_len))
     magic = data[rootfs_ofs:rootfs_ofs + 4]
     check(magic == SQUASHFS_MAGIC, "squashfs magic at 0x%X (%r)" % (rootfs_ofs, magic))
 
