@@ -44,7 +44,8 @@ def main(path):
     check(kernel_ofs == 0x200, "kernel_ofs 0x%X == 0x200" % kernel_ofs)
 
     rootfs_ofs = kernel_ofs + kernel_len
-    check(rootfs_ofs % 0 == 0 and rootfs_ofs < len(data), "rootfs start inside image")
+    check(kernel_len > 0 and rootfs_ofs < len(data),
+          "rootfs start 0x%X inside image (kernel_len 0x%X)" % (rootfs_ofs, kernel_len))
     magic = data[rootfs_ofs:rootfs_ofs + 4]
     check(magic == SQUASHFS_MAGIC, "squashfs magic at 0x%X (%r)" % (rootfs_ofs, magic))
 
