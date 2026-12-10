@@ -1,0 +1,66 @@
+name: build-8m-firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: 'OpenWrt branches to build (space separated)'
+        required: false
+        default: 'v19.07.10 v18.06.1'
+      extra_packages:
+        description: 'additional packages (space separated, optional)'
+        required: false
+        default: ''
+  push:
+    branches: [ main, master ]
+
+jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: |
+          B="${{ github.event.inputs.branches }}"
+          [ -z "$B" ] && B="v19.07.10 v18.06.1"
+          JSON=$(printf '["%s"]' "$(echo $B | sed 's/ /","/g')")
+          echo "matrix={\"branch\":$JSON}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    container: debian:bullseye
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential libncurses5-dev gawk git subversion libssl-dev \
+            zlib1g-dev unzip wget python3 python2 rsync bc cpio file time \
+            patch bzip2 xz-utils perl libelf-dev
+
+      - name: Build
+        env:
+          BRANCH: ${{ matrix.branch }}
+          DEVICE: tl-mr3220-v2
+          EXTRA_PACKAGES: ${{ github.event.inputs.extra_packages }}
+        run: bash scripts/build.sh
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.branch }}
+          path: |
+            out/*.bin
+            out/md5sums.txt
+            out/build-info.txt
+            out/packages-built.txt
+          if-no-files-found: error
+          retention-days: 30
