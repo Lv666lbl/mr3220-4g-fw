@@ -2,6 +2,7 @@ module("luci.controller.g4", package.seeall)
 
 local sys  = require "luci.sys"
 local http = require "luci.http"
+local fs   = require "nixio.fs"
 
 local MC = "/usr/bin/modemctl"
 
@@ -106,31 +107,41 @@ function action_tool()
 		msg = out:find("OK") and ("已删除 #" .. idx) or ("删除失败：" .. out)
 	elseif act == "band_set" then
 		local mask = http.formvalue("mask") or ""
-		local out = run(string.format([[at "AT+QCFG=\"band\",0,%s" 1500000]], mask))
+		local out = run(string.format([[at "AT+QCFG=\"band\",0,%s" 2]], mask))
 		msg = out:find("OK") and ("已设置频段掩码 " .. mask) or ("设置失败：" .. out)
 	elseif act == "band_clear" then
-		local out = run([[at "AT+QCFG=\"band\",0,0" 1500000]])
+		local out = run([[at "AT+QCFG=\"band\",0,0" 2]])
 		msg = out:find("OK") and "已恢复全频段" or ("操作失败：" .. out)
 	elseif act == "lock_set" then
 		local earfcn = http.formvalue("earfcn") or ""
 		local pci = http.formvalue("pci") or ""
-		local out = run(string.format([[at "AT+QNWLOCK=\"common/4g\",%s,%s" 1500000]], earfcn, pci))
+		local out = run(string.format([[at "AT+QNWLOCK=\"common/4g\",%s,%s" 2]], earfcn, pci))
 		msg = out:find("OK") and ("已锁定 EARFCN " .. earfcn .. " / PCI " .. pci) or ("锁定失败：" .. out)
 	elseif act == "lock_clear" then
-		local out = run([[at "AT+QNWLOCK=\"common/4g\",0" 1500000]])
+		local out = run([[at "AT+QNWLOCK=\"common/4g\",0" 2]])
 		msg = out:find("OK") and "已解除小区锁定" or ("操作失败：" .. out)
 	elseif act == "imei_set" then
 		local imei = http.formvalue("imei") or ""
-		local out = run(string.format([[at "AT+EGMR=1,7,\"%s\"" 1500000]], imei))
+		local out = run(string.format([[at "AT+EGMR=1,7,\"%s\"" 2]], imei))
 		msg = out:find("OK") and ("IMEI 已写入 " .. imei .. "（需重启模组生效）") or ("写入失败：" .. out)
 	elseif act == "at_raw" then
 		local cmd = http.formvalue("cmd") or ""
-		local out = run(string.format([[at "%s" 1200000]], cmd))
+		local out = run(string.format([[at "%s" 2]], cmd))
 		msg = "AT 返回：\n" .. out
 	end
 
-	local st = kv(run("status"))
-	local sms = sms_parse(run("sms_list"))
+	local raw
+	local cache = "/tmp/g4.cache"
+	local st_m = fs.stat(cache)
+	if act == "" and st_m and (os.time() - (st_m.mtime or 0)) < 30
+	   and not http.formvalue("refresh") then
+		raw = fs.readfile(cache) or ""
+	else
+		raw = run("all")
+		fs.writefile(cache, raw)
+	end
+	local st = kv(raw)
+	local sms = sms_parse(raw)
 
 	luci.template.render("g4", { st = st, sms = sms, msg = msg })
 end
