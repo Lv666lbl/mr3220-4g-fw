@@ -1,0 +1,83 @@
+#!/bin/sh
+# 4G modem helper for Quectel EC200T (AT port)
+DEV="${MODEM_DEV:-/dev/ttyUSB2}"
+BAUD="${MODEM_BAUD:-115200}"
+RX=/tmp/at.rx
+
+_sleep() {
+	# busybox sleep 不支持小数，优先用 usleep
+	usleep "$1" 2>/dev/null || sleep 1
+}
+
+_setup() {
+	stty -F "$DEV" "$BAUD" raw -echo -crtscts clocal 2>/dev/null
+}
+
+# at <cmd> [wait_us] -> raw response
+at() {
+	_setup
+	: > "$RX"
+	cat "$DEV" > "$RX" 2>/dev/null &
+	_pid=$!
+	_sleep 300000
+	printf '%s\r' "$1" > "$DEV" 2>/dev/null
+	_sleep "${2:-800000}"
+	kill "$_pid" 2>/dev/null
+	wait "$_pid" 2>/dev/null
+	tr -d '\r' < "$RX"
+}
+
+# at_multi <cmd1> <cmd2> ... -> raw response of all
+at_multi() {
+	_setup
+	: > "$RX"
+	cat "$DEV" > "$RX" 2>/dev/null &
+	_pid=$!
+	_sleep 300000
+	for c in "$@"; do
+		printf '%s\r' "$c" > "$DEV" 2>/dev/null
+		_sleep 500000
+	done
+	_sleep 500000
+	kill "$_pid" 2>/dev/null
+	wait "$_pid" 2>/dev/null
+	tr -d '\r' < "$RX"
+}
+
+status() {
+	at_multi 'ATI' 'AT+GSN' 'AT+CPIN?' 'AT+CSQ' 'AT+CREG?' 'AT+COPS?' 'AT+QCFG="band"'
+}
+
+sms_list() {
+	at_multi 'AT+CMGF=1' 'AT+CSCS="UCS2"' 'AT+CMGL="ALL"' 2>/dev/null
+}
+
+# sms_send <ucs2_number> <ucs2_hex_text>
+sms_send() {
+	_setup
+	: > "$RX"
+	cat "$DEV" > "$RX" 2>/dev/null &
+	_pid=$!
+	_sleep 300000
+	printf 'AT+CMGF=1\r' > "$DEV"; _sleep 300000
+	printf 'AT+CSCS="UCS2"\r' > "$DEV"; _sleep 300000
+	printf 'AT+CMGS="%s"\r' "$1" > "$DEV"
+	_sleep 1000000
+	printf '%s\032' "$2" > "$DEV"
+	_sleep 8000000
+	kill "$_pid" 2>/dev/null
+	wait "$_pid" 2>/dev/null
+	tr -d '\r' < "$RX"
+}
+
+case "$1" in
+	status)    status ;;
+	sms_list)  sms_list ;;
+	sms_send)  sms_send "$2" "$3" ;;
+	sms_del)   at "AT+CMGD=$2" 1500000 ;;
+	imei)      at 'AT+GSN' ;;
+	imei_set)  at "AT+EGMR=1,7,\"$2\"" 1500000 ;;
+	signal)    at 'AT+CSQ' ;;
+	at)        at "$2" "${3:-1000000}" ;;
+	*)         echo "usage: modemctl {status|sms_list|sms_send NUM TEXT|sms_del IDX|at CMD}" >&2; exit 2 ;;
+esac
