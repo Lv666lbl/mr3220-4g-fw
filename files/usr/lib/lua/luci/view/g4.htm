@@ -1,172 +1,372 @@
 <%+header%>
-<h2 name="content">4G 工具箱</h2>
+<style type="text/css">
+.g4-wrap{max-width:1000px}
+.g4-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.g4-head h2{margin:0;padding:0;border:0;font-size:20px}
+.g4-msg{background:#eaf7ea;border:1px solid #8bc34a;color:#2e5c2e;padding:10px 12px;border-radius:4px;margin-bottom:12px;white-space:pre-wrap;font-family:monospace;font-size:12px}
+.g4-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin-bottom:16px}
+.g4-card{background:#fff;border:1px solid #d7dce0;border-radius:6px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.g4-card .k{font-size:11px;color:#7b8794;letter-spacing:.4px;text-transform:uppercase}
+.g4-card .v{font-size:15px;font-weight:600;color:#243b53;margin-top:4px;word-break:break-all}
+.g4-card .v small{font-weight:400;color:#7b8794;font-size:11px}
+.g4-tabs{display:flex;gap:2px;border-bottom:2px solid #4a90d9;margin-bottom:14px;flex-wrap:wrap}
+.g4-tabs a{padding:8px 16px;background:#eef3f8;color:#486581;text-decoration:none;border-radius:4px 4px 0 0;font-size:13px}
+.g4-tabs a.on{background:#4a90d9;color:#fff;font-weight:600}
+.g4-pane{display:none}
+.g4-pane.on{display:block}
+.g4-box{background:#fff;border:1px solid #d7dce0;border-radius:6px;margin-bottom:14px}
+.g4-box h3{margin:0;padding:9px 14px;font-size:13px;background:#f4f7fa;border-bottom:1px solid #e4e9ee;color:#334e68}
+.g4-box .bd{padding:12px 14px}
+.g4-filter{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.g4-filter button{padding:5px 12px;border:1px solid #cbd5e0;background:#fff;border-radius:14px;font-size:12px;cursor:pointer;color:#486581}
+.g4-filter button.on{background:#4a90d9;border-color:#4a90d9;color:#fff}
+table.g4-t{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+table.g4-t td.sms-body{word-break:break-all}
+table.g4-t th{text-align:left;padding:8px;background:#f7f9fb;border-bottom:1px solid #e4e9ee;color:#627d98;font-weight:600;font-size:12px}
+table.g4-t td{padding:8px;border-bottom:1px solid #eef2f6;vertical-align:top}
+table.g4-t tr:hover td{background:#fafcfe}
+.g4-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;line-height:1.5}
+.b-unread{background:#ffe8e8;color:#c0392b}
+.b-read{background:#eef2f6;color:#627d98}
+.b-sent{background:#e8f5e9;color:#2e7d32}
+.b-unsent{background:#fff4e5;color:#b26a00}
+.g4-bands{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.g4-band{border:1px solid #cbd5e0;border-radius:6px;padding:8px 10px;cursor:pointer;background:#fff;text-align:left;transition:.12s}
+.g4-band b{display:block;font-size:14px;color:#243b53}
+.g4-band span{font-size:11px;color:#829ab1}
+.g4-band.on{border-color:#4a90d9;background:#eaf3fb;box-shadow:inset 0 0 0 1px #4a90d9}
+.g4-band.on b{color:#2c6fae}
+.g4-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.g4-row label{min-width:64px;font-size:13px;color:#486581}
+.g4-input{border:1px solid #cbd5e0;border-radius:4px;padding:6px 9px;font-size:13px;flex:1;min-width:120px}
+.g4-btn{border:1px solid #4a90d9;background:#4a90d9;color:#fff;border-radius:4px;padding:7px 16px;font-size:13px;cursor:pointer}
+.g4-btn:hover{background:#3d7cbd}
+.g4-btn.gray{border-color:#cbd5e0;background:#fff;color:#486581}
+.g4-btn.gray:hover{background:#f4f7fa}
+.g4-btn.danger{border-color:#e05252;background:#fff;color:#c0392b}
+.g4-hint{font-size:11px;color:#829ab1;margin-top:6px;line-height:1.6}
+.g4-out{background:#1f2933;color:#c9d6e0;padding:10px 12px;border-radius:4px;font-family:monospace;font-size:12px;white-space:pre-wrap;max-height:260px;overflow:auto;margin-top:10px}
+.g4-mask{font-family:monospace;background:#f4f7fa;border:1px dashed #cbd5e0;padding:6px 10px;border-radius:4px;font-size:12px;color:#334e68;display:inline-block}
+</style>
 
-<% if msg then %>
-<div class="cbi-section" style="background:#fffbe6;border:1px solid #e0c96a;padding:8px;white-space:pre-wrap;"><%=msg%></div>
-<% end %>
-
-<div class="cbi-section">
-	<h3>模组状态</h3>
-	<table class="cbi-section-table">
-		<tr class="tr"><td class="td" width="30%">型号</td><td class="td"><%=st.model ~= "" and st.model or "—"%></td></tr>
-		<tr class="tr"><td class="td">固件</td><td class="td"><%=st.rev ~= "" and st.rev or "—"%></td></tr>
-		<tr class="tr"><td class="td">IMEI</td><td class="td"><%=st.imei ~= "" and st.imei or "—"%></td></tr>
-		<tr class="tr"><td class="td">SIM</td><td class="td"><%=st.sim ~= "" and st.sim or "未检测到"%></td></tr>
-		<tr class="tr"><td class="td">信号 CSQ</td><td class="td"><%=st.csq ~= "" and st.csq or "—"%></td></tr>
-		<tr class="tr"><td class="td">注册状态</td><td class="td"><%=st.creg ~= "" and st.creg or "—"%></td></tr>
-		<tr class="tr"><td class="td">运营商</td><td class="td"><%=st.cops ~= "" and st.cops or "—"%></td></tr>
-		<tr class="tr"><td class="td">当前频段配置</td><td class="td"><%=st.band ~= "" and st.band or "—"%></td></tr>
-	</table>
+<div class="g4-wrap">
+<div class="g4-head">
+	<h2>4G 工具箱</h2>
+	<a class="g4-btn gray" href="<%=luci.dispatcher.build_url('admin','network','modem')%>">刷新</a>
 </div>
 
-<div class="cbi-section">
-	<h3>短信</h3>
-	<% if #sms == 0 then %>
-		<p>收件箱为空（或 SIM 未就绪）。</p>
-	<% else %>
-	<table class="cbi-section-table">
-		<tr class="tr cbi-rowstyle-2"><th class="th">#</th><th class="th">号码</th><th class="th">时间</th><th class="th">内容</th><th class="th">操作</th></tr>
-		<% for _, s in ipairs(sms) do %>
-		<tr class="tr">
-			<td class="td"><%=s.idx%></td>
-			<td class="td sms-num" data-hex="<%=s.num%>"></td>
-			<td class="td"><%=s.time%></td>
-			<td class="td sms-body" data-hex="<%=s.body%>"></td>
-			<td class="td">
-				<form method="post" style="display:inline">
-					<input type="hidden" name="action" value="sms_del">
-					<input type="hidden" name="idx" value="<%=s.idx%>">
-					<input type="submit" class="cbi-button cbi-button-remove" value="删除">
-				</form>
-			</td>
-		</tr>
-		<% end %>
-	</table>
-	<% end %>
+<% if msg then %><div class="g4-msg"><%=msg%></div><% end %>
 
-	<h3>发送短信</h3>
-	<form method="post" class="cbi-section">
-		<input type="hidden" name="action" value="sms_send">
-		<div class="cbi-value"><label class="cbi-value-title">号码</label>
-			<div class="cbi-value-field"><input type="text" name="num_plain" id="num_plain" class="cbi-input-text" placeholder="13800138000"></div></div>
-		<div class="cbi-value"><label class="cbi-value-title">内容</label>
-			<div class="cbi-value-field"><textarea name="txt_plain" id="txt_plain" class="cbi-input-textarea" rows="3"></textarea></div></div>
-		<input type="hidden" name="num" id="num"><input type="hidden" name="txt" id="txt">
-		<div class="cbi-page-actions"><input type="submit" class="cbi-button cbi-button-apply" value="发送" onclick="return prepSms()"></div>
-	</form>
+<div class="g4-cards">
+	<div class="g4-card"><div class="k">模组型号</div><div class="v"><%=st.model ~= "" and st.model or "—"%> <small><%=st.rev%></small></div></div>
+	<div class="g4-card"><div class="k">IMEI</div><div class="v"><%=st.imei ~= "" and st.imei or "—"%></div></div>
+	<div class="g4-card"><div class="k">SIM 卡</div><div class="v"><%=st.sim ~= "" and st.sim or "—"%></div></div>
+	<div class="g4-card"><div class="k">信号强度</div><div class="v"><%=st.csq ~= "" and st.csq or "—"%></div></div>
+	<div class="g4-card"><div class="k">网络注册</div><div class="v"><%=st.creg ~= "" and st.creg or "—"%></div></div>
+	<div class="g4-card"><div class="k">运营商</div><div class="v"><%=st.cops ~= "" and st.cops or "—"%></div></div>
 </div>
 
-<div class="cbi-section">
-	<h3>锁频段（LTE band mask）</h3>
-	<form method="post">
-		<input type="hidden" name="action" value="band_set">
-		<div class="cbi-value"><label class="cbi-value-title">掩码</label>
-			<div class="cbi-value-field">
-				<input type="text" name="mask" id="mask" class="cbi-input-text" placeholder="0x0 或 0xE0000000000" style="width:18em">
-				<div class="cbi-value-description">
-					十六进制掩码：B1=1、B3=4、B5=0x10、B8=0x80、B34=0x200000000、B38=0x8000000000、B39=0x10000000000、B40=0x80000000000、B41=0x100000000000。多个频段相加。恢复默认掩码填 0。
+<div class="g4-tabs" id="g4tabs">
+	<a href="#" data-t="sms" class="on">短信管理</a>
+	<a href="#" data-t="band">锁频段</a>
+	<a href="#" data-t="cell">锁小区</a>
+	<a href="#" data-t="dev">设备与调试</a>
+</div>
+
+<!-- ===================== 短信 ===================== -->
+<div class="g4-pane on" id="p-sms">
+	<div class="g4-box">
+		<h3>短信列表（共 <%=#sms%> 条）</h3>
+		<div class="bd">
+			<div class="g4-filter" id="g4filter">
+				<button class="on" data-f="all">全部</button>
+				<button data-f="unread">未读</button>
+				<button data-f="read">已读</button>
+				<button data-f="sent">已发送</button>
+				<button data-f="unsent">待发送</button>
+			</div>
+			<% if #sms == 0 then %>
+				<p class="g4-hint">收件箱为空。若 SIM 未插好，先插卡并重启模组。</p>
+			<% else %>
+			<table class="g4-t">
+				<thead><tr><th style="width:46px">#</th><th style="width:80px">状态</th><th style="width:130px">号码</th><th style="width:150px">时间</th><th>内容</th><th style="width:56px"></th></tr></thead>
+				<tbody id="g4sms">
+				<% for _, s in ipairs(sms) do %>
+					<tr data-stat="<%=s.stat%>">
+						<td><%=s.idx%></td>
+						<td><span class="g4-badge b-<%=s.cls%>"><%=s.label%></span></td>
+						<td class="sms-num" data-hex="<%=s.num%>"></td>
+						<td style="color:#829ab1;font-size:12px"><%=s.time%></td>
+						<td class="sms-body" data-hex="<%=s.body%>"></td>
+						<td>
+							<form method="post" style="margin:0">
+								<input type="hidden" name="action" value="sms_del">
+								<input type="hidden" name="idx" value="<%=s.idx%>">
+								<button type="submit" class="g4-btn danger" style="padding:3px 8px;font-size:11px">删</button>
+							</form>
+						</td>
+					</tr>
+				<% end %>
+				</tbody>
+			</table>
+			<% end %>
+		</div>
+	</div>
+
+	<div class="g4-box">
+		<h3>发送短信</h3>
+		<div class="bd">
+			<form method="post" onsubmit="return prepSms()">
+				<input type="hidden" name="action" value="sms_send">
+				<input type="hidden" name="num" id="num">
+				<input type="hidden" name="txt" id="txt">
+				<div class="g4-row"><label>收件号码</label><input class="g4-input" id="num_plain" placeholder="13800138000 或 +8613800138000"></div>
+				<div class="g4-row"><label>短信内容</label><textarea class="g4-input" id="txt_plain" rows="3" placeholder="支持中文，按 UCS2 编码发送"></textarea></div>
+				<div class="g4-row"><label></label><button class="g4-btn" type="submit">发送</button><span class="g4-hint">发送后约需 5-10 秒返回结果</span></div>
+			</form>
+		</div>
+	</div>
+</div>
+
+<!-- ===================== 锁频段 ===================== -->
+<div class="g4-pane" id="p-band">
+	<div class="g4-box">
+		<h3>LTE 频段选择</h3>
+		<div class="bd">
+			<p class="g4-hint">当前模组频段配置：<span class="g4-mask"><%=st.band ~= "" and st.band or "未知"%></span></p>
+			<div class="g4-bands" id="g4bands"></div>
+			<div class="g4-row" style="margin-top:14px">
+				<span style="font-size:12px;color:#627d98">已选掩码：</span><span class="g4-mask" id="g4maskview">0x0</span>
+			</div>
+			<form method="post" style="margin-top:12px">
+				<input type="hidden" name="action" value="band_set">
+				<input type="hidden" name="mask" id="g4mask">
+				<button class="g4-btn" type="submit" onclick="return applyBand()">应用频段</button>
+				<button class="g4-btn gray" type="button" onclick="bandAll(1)">全选</button>
+				<button class="g4-btn gray" type="button" onclick="bandAll(0)">清空</button>
+			</form>
+			<form method="post" style="margin-top:10px">
+				<input type="hidden" name="action" value="band_clear">
+				<button class="g4-btn gray" type="submit">恢复默认（不限制）</button>
+			</form>
+			<p class="g4-hint">说明：掩码按 3GPP 频段编号置位（B1 = bit0）。只勾选国内常用频段可减少搜网时间；全部不选表示不限制。设置后模组会重新搜网，约 10-30 秒恢复。</p>
+		</div>
+	</div>
+</div>
+
+<!-- ===================== 锁小区 ===================== -->
+<div class="g4-pane" id="p-cell">
+	<div class="g4-box">
+		<h3>锁定 LTE 小区（EARFCN + PCI）</h3>
+		<div class="bd">
+			<form method="post">
+				<input type="hidden" name="action" value="lock_set">
+				<div class="g4-row"><label>EARFCN</label><input class="g4-input" name="earfcn" placeholder="例如 1650" style="max-width:200px"></div>
+				<div class="g4-row"><label>PCI</label><input class="g4-input" name="pci" placeholder="例如 128" style="max-width:200px"></div>
+				<div class="g4-row"><label></label><button class="g4-btn" type="submit">锁定小区</button></div>
+			</form>
+			<form method="post" style="margin-top:10px">
+				<input type="hidden" name="action" value="lock_clear">
+				<button class="g4-btn gray" type="submit">解除锁定</button>
+			</form>
+			<p class="g4-hint">EARFCN 与 PCI 可在「原始 AT」里执行 AT+QENG="servingcell" 查询。锁小区后模组只驻留该小区，信号差时会掉网，请谨慎使用。</p>
+		</div>
+	</div>
+</div>
+
+<!-- ===================== 设备 ===================== -->
+<div class="g4-pane" id="p-dev">
+	<div class="g4-box">
+		<h3>IMEI</h3>
+		<div class="bd">
+			<div class="g4-row"><label>当前 IMEI</label><span class="g4-mask"><%=st.imei ~= "" and st.imei or "读取失败"%></span></div>
+			<form method="post" onsubmit="return confirm('写入 IMEI 有风险，确认继续？')">
+				<input type="hidden" name="action" value="imei_set">
+				<div class="g4-row">
+					<label>新 IMEI</label>
+					<input class="g4-input" name="imei" maxlength="15" placeholder="15 位数字" style="max-width:220px">
+					<button class="g4-btn" type="submit">写入</button>
 				</div>
-			</div></div>
-		<div class="cbi-page-actions">
-			<input type="submit" class="cbi-button cbi-button-apply" value="设置">
-			<input type="submit" class="cbi-button cbi-button-reset" value="恢复全频段" onclick="this.form.elements['action'].value='band_clear'">
+			</form>
+			<p class="g4-hint">写入命令 AT+EGMR=1,7,"..."，部分固件需先进入工厂模式，失败时看下方返回的 CME 错误码。</p>
 		</div>
-	</form>
-</div>
+	</div>
 
-<div class="cbi-section">
-	<h3>锁小区（EARFCN + PCI）</h3>
-	<form method="post">
-		<input type="hidden" name="action" value="lock_set">
-		<div class="cbi-value"><label class="cbi-value-title">EARFCN</label>
-			<div class="cbi-value-field"><input type="text" name="earfcn" class="cbi-input-text" placeholder="1650" style="width:12em"></div></div>
-		<div class="cbi-value"><label class="cbi-value-title">PCI</label>
-			<div class="cbi-value-field"><input type="text" name="pci" class="cbi-input-text" placeholder="128" style="width:12em"></div></div>
-		<div class="cbi-page-actions">
-			<input type="submit" class="cbi-button cbi-button-apply" value="锁定">
-			<input type="submit" class="cbi-button cbi-button-reset" value="解除锁定" onclick="this.form.elements['action'].value='lock_clear'">
+	<div class="g4-box">
+		<h3>原始 AT 命令</h3>
+		<div class="bd">
+			<form method="post">
+				<input type="hidden" name="action" value="at_raw">
+				<div class="g4-row">
+					<input class="g4-input" name="cmd" placeholder='AT+QENG="servingcell"'>
+					<button class="g4-btn" type="submit">执行</button>
+				</div>
+			</form>
+			<div class="g4-hint">常用：AT+CSQ 信号 / AT+COPS? 运营商 / AT+QENG="servingcell" 服务小区 / AT+QCFG="band" 频段 / AT+CGSN IMEI / AT+QNWLOCK="common/4g",0 解除锁小区</div>
 		</div>
-	</form>
+	</div>
 </div>
-
-<div class="cbi-section">
-	<h3>IMEI</h3>
-	<form method="post">
-		<input type="hidden" name="action" value="imei_set">
-		<div class="cbi-value"><label class="cbi-value-title">新 IMEI</label>
-			<div class="cbi-value-field"><input type="text" name="imei" class="cbi-input-text" maxlength="15" placeholder="15 位数字" style="width:16em"></div></div>
-		<div class="cbi-page-actions"><input type="submit" class="cbi-button cbi-button-apply" value="写入" onclick="return confirm('写入 IMEI 有风险，确认继续？')"></div>
-	</form>
-</div>
-
-<div class="cbi-section">
-	<h3>原始 AT 命令</h3>
-	<form method="post">
-		<input type="hidden" name="action" value="at_raw">
-		<div class="cbi-value"><label class="cbi-value-title">命令</label>
-			<div class="cbi-value-field"><input type="text" name="cmd" class="cbi-input-text" placeholder="AT+QENG=&quot;servingcell&quot;" style="width:32em"></div></div>
-		<div class="cbi-page-actions"><input type="submit" class="cbi-button" value="执行"></div>
-	</form>
 </div>
 
 <script type="text/javascript">
-function h2u(hex) {
-	if (!hex) return '';
-	var out = '';
-	for (var i = 0; i + 3 < hex.length + 1 && i + 4 <= hex.length; i += 4) {
-		var code = parseInt(hex.substr(i, 4), 16);
-		if (isNaN(code)) continue;
-		if (code >= 0xD800 && code < 0xDC00 && i + 8 <= hex.length) {
-			var lo = parseInt(hex.substr(i + 4, 4), 16);
-			if (lo >= 0xDC00 && lo < 0xE000) {
-				code = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00);
-				i += 4;
-			}
+var LTE_MASK = "<%=st.lte%>";
+var BANDS = [1,3,5,8,34,38,39,40,41];
+var BAND_MHZ = {1:"2100 MHz",3:"1800 MHz",5:"850 MHz",8:"900 MHz",34:"2010 MHz",38:"2600 MHz",39:"1900 MHz",40:"2300 MHz",41:"2500 MHz"};
+
+function h2u(hex){
+	if(!hex) return "";
+	var s = "", i = 0;
+	while (i + 4 <= hex.length) {
+		var c = parseInt(hex.substr(i,4),16);
+		if (isNaN(c)) { i += 4; continue; }
+		if (c >= 0xD800 && c < 0xDC00 && i + 8 <= hex.length) {
+			var lo = parseInt(hex.substr(i+4,4),16);
+			if (lo >= 0xDC00 && lo < 0xE000) { c = 0x10000 + ((c-0xD800)<<10) + (lo-0xDC00); i += 4; }
 		}
-		out += String.fromCharCode(code);
+		s += String.fromCharCode(c);
+		i += 4;
 	}
-	return out;
+	return s;
 }
-function u2h(s) {
-	var out = '';
-	for (var i = 0; i < s.length; i++) {
-		var c = s.charCodeAt(i);
-		if (c >= 0xD800 && c < 0xDC00 && i + 1 < s.length) {
-			var lo = s.charCodeAt(i + 1);
-			if (lo >= 0xDC00 && lo < 0xE000) {
-				c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
-				i++;
-			}
+function u2h(str){
+	var out = "";
+	for (var i = 0; i < str.length; i++) {
+		var c = str.charCodeAt(i);
+		if (c >= 0xD800 && c < 0xDC00 && i + 1 < str.length) {
+			var lo = str.charCodeAt(i+1);
+			if (lo >= 0xDC00 && lo < 0xE000) { c = 0x10000 + ((c-0xD800)<<10) + (lo-0xDC00); i++; }
 		}
 		if (c > 0xFFFF) {
 			c -= 0x10000;
-			var hi = 0xD800 + (c >> 10), lw = 0xDC00 + (c & 0x3FF);
-			out += ('0000' + hi.toString(16)).slice(-4) + ('0000' + lw.toString(16)).slice(-4);
+			out += ("0000" + (0xD800 + (c>>10)).toString(16)).slice(-4);
+			out += ("0000" + (0xDC00 + (c & 0x3FF)).toString(16)).slice(-4);
 		} else {
-			out += ('0000' + c.toString(16)).slice(-4);
+			out += ("0000" + c.toString(16)).slice(-4);
 		}
 	}
 	return out.toUpperCase();
 }
-function prepSms() {
-	var n = document.getElementById('num_plain').value.replace(/\s+/g, '');
-	var t = document.getElementById('txt_plain').value;
-	if (!n || !t) { alert('号码和内容不能为空'); return false; }
-	if (n.charAt(0) === '+') n = n.substr(1);
-	document.getElementById('num').value = u2h(n);
-	document.getElementById('txt').value = u2h(t);
+
+function statKey(s){
+	if (s.indexOf("UNREAD") >= 0) return "unread";
+	if (s.indexOf("UNSENT") >= 0) return "unsent";
+	if (s.indexOf("SENT") >= 0) return "sent";
+	return "read";
+}
+
+function tabs(){
+	var links = document.querySelectorAll("#g4tabs a");
+	for (var i = 0; i < links.length; i++) {
+		links[i].onclick = function(e){
+			e.preventDefault();
+			var t = this.getAttribute("data-t");
+			for (var j = 0; j < links.length; j++) links[j].className = "";
+			this.className = "on";
+			var panes = document.querySelectorAll(".g4-pane");
+			for (var k = 0; k < panes.length; k++) panes[k].className = "g4-pane";
+			document.getElementById("p-" + t).className = "g4-pane on";
+			return false;
+		};
+	}
+}
+
+function filterSms(){
+	var btns = document.querySelectorAll("#g4filter button");
+	var rows = document.querySelectorAll("#g4sms tr");
+	function apply(f){
+		for (var i = 0; i < rows.length; i++) {
+			var k = statKey(rows[i].getAttribute("data-stat") || "");
+			rows[i].style.display = (f === "all" || f === k) ? "" : "none";
+		}
+	}
+	for (var i = 0; i < btns.length; i++) {
+		btns[i].onclick = function(){
+			for (var j = 0; j < btns.length; j++) btns[j].className = "";
+			this.className = "on";
+			apply(this.getAttribute("data-f"));
+		};
+	}
+	apply("all");
+}
+
+function prepSms(){
+	var n = document.getElementById("num_plain").value.replace(/[\s\-]/g, "");
+	var t = document.getElementById("txt_plain").value;
+	if (!n || !t) { alert("号码和内容不能为空"); return false; }
+	if (n.charAt(0) === "+") n = n.substr(1);
+	document.getElementById("num").value = u2h(n);
+	document.getElementById("txt").value = u2h(t);
 	return true;
 }
-(function () {
-	var nodes = document.querySelectorAll('.sms-num, .sms-body');
-	for (var i = 0; i < nodes.length; i++) {
-		var e = nodes[i];
-		var hex = e.getAttribute('data-hex');
-		if (hex && /^[0-9A-Fa-f]+$/.test(hex) && hex.length % 4 === 0) {
-			e.textContent = h2u(hex);
-		} else {
-			e.textContent = hex || '';
+
+function maskOf(sel){
+	var m = BigInt(0);
+	for (var i = 0; i < sel.length; i++) m |= (BigInt(1) << BigInt(sel[i] - 1));
+	return m;
+}
+function selFromMask(hex){
+	var sel = [], m;
+	try { m = BigInt(hex); } catch (e) { return sel; }
+	for (var i = 0; i < BANDS.length; i++) {
+		if ((m & (BigInt(1) << BigInt(BANDS[i] - 1))) !== BigInt(0)) sel.push(BANDS[i]);
+	}
+	return sel;
+}
+var bandSel = [];
+
+function renderBands(){
+	var box = document.getElementById("g4bands");
+	if (!box || box.getAttribute("data-built") === "1") return;
+	var on = selFromMask(LTE_MASK || "0x0");
+	var html = "";
+	for (var i = 0; i < BANDS.length; i++) {
+		var b = BANDS[i];
+		html += '<button type="button" class="g4-band' + (on.indexOf(b) >= 0 ? " on" : "") + '" data-b="' + b + '">'
+		     +  '<b>B' + b + '</b><span>' + BAND_MHZ[b] + '</span></button>';
+	}
+	box.innerHTML = html;
+	box.setAttribute("data-built", "1");
+	for (var j = 0; j < box.children.length; j++) {
+		box.children[j].onclick = function(){
+			this.className = (this.className.indexOf("on") >= 0) ? "g4-band" : "g4-band on";
+			updateMask();
+		};
+	}
+	bandSel = on;
+	updateMask();
+}
+function updateMask(){
+	var box = document.getElementById("g4bands"), sel = [];
+	if (box) {
+		for (var i = 0; i < box.children.length; i++) {
+			if (box.children[i].className.indexOf("on") >= 0) sel.push(parseInt(box.children[i].getAttribute("data-b"), 10));
 		}
+	}
+	var m = maskOf(sel);
+	document.getElementById("g4maskview").textContent = "0x" + m.toString(16) + (sel.length ? "  (" + sel.join(" ") + ")" : "");
+	document.getElementById("g4mask").value = "0x" + m.toString(16);
+}
+function bandAll(v){
+	var box = document.getElementById("g4bands");
+	for (var i = 0; i < box.children.length; i++) box.children[i].className = v ? "g4-band on" : "g4-band";
+	updateMask();
+}
+function applyBand(){
+	var m = document.getElementById("g4mask").value;
+	if (!m || m === "0x0") {
+		if (!confirm("没有勾选任何频段（掩码 0x0 = 不限制），继续？")) return false;
+	}
+	return true;
+}
+
+(function(){
+	tabs();
+	filterSms();
+	renderBands();
+	var nodes = document.querySelectorAll(".sms-num, .sms-body");
+	for (var i = 0; i < nodes.length; i++) {
+		var h = nodes[i].getAttribute("data-hex");
+		nodes[i].textContent = (h && /^[0-9A-Fa-f]+$/.test(h)) ? h2u(h) : (h || "");
 	}
 })();
 </script>
