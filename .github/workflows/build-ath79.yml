@@ -6,15 +6,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    container: debian:bullseye
     timeout-minutes: 400
     steps:
       - uses: actions/checkout@v4
 
       - name: Install build dependencies
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
             build-essential libncurses5-dev gawk git subversion libssl-dev \
             zlib1g-dev unzip wget python3 rsync bc cpio file time patch \
             bzip2 xz-utils perl libelf-dev swig
