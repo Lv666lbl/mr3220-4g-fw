@@ -1,0 +1,41 @@
+#!/bin/sh
+# Small AT-command helper for Quectel modems on /dev/ttyUSB*.
+#   modem info              -> model / revision
+#   modem imei              -> IMEI (read only)
+#   modem csq               -> signal quality
+#   modem cell              -> serving cell info
+#   modem band              -> current band configuration
+#   modem band <cfg>        -> AT+QCFG="band",<cfg>  (vendor specific, use with care)
+#   modem sms               -> list stored SMS
+#   modem sms+ <number> <text> -> send SMS
+#   modem raw <AT...>       -> send any AT command
+DEV="${MODEM_TTY:-}"
+if [ -z "$DEV" ]; then
+	for p in /dev/ttyUSB3 /dev/ttyUSB2 /dev/ttyUSB1 /dev/ttyUSB0; do
+		[ -c "$p" ] && DEV="$p" && break
+	done
+fi
+[ -c "$DEV" ] || { echo "no AT port found (set MODEM_TTY=/dev/ttyUSBx)" >&2; exit 1; }
+
+at() {
+	stty -F "$DEV" 115200 raw -echo -onlcr 2>/dev/null
+	printf '%s\r' "$1" > "$DEV"
+	timeout 5 cat "$DEV" | tr -d '\r'
+}
+
+case "$1" in
+	info) at 'ATI' ;;
+	imei) at 'AT+GSN' ;;
+	csq)  at 'AT+CSQ' ;;
+	cell) at 'AT+QENG="servingcell"' ;;
+	band)
+		if [ -n "${2:-}" ]; then at "AT+QCFG=\"band\",$2"; else at 'AT+QCFG="band"'; fi ;;
+	sms)  at 'AT+CMGF=1' >/dev/null; at 'AT+CMGL="ALL"' ;;
+	sms+)
+		at 'AT+CMGF=1' >/dev/null
+		at "AT+CMGS=\"$2\"" >/dev/null
+		printf '%s\x1A' "$3" > "$DEV"
+		timeout 10 cat "$DEV" | tr -d '\r' ;;
+	raw) at "$2" ;;
+	*) sed -n '2,12p' "$0" ;;
+esac
