@@ -41,24 +41,6 @@ if ! sed -n '/^define Device\/tl-mr3220-v2$/,/^endef$/p' "$FILE" | grep -q 'tpli
 fi
 sed -n '/^define Device\/tl-mr3220-v2$/,/^endef$/p' "$FILE"
 
-log "patch spi-nor: add Fudan FM25Q64 (JEDEC a1 4017, 8MiB) support"
-python3 - <<'PY'
-import re
-path = 'drivers/mtd/spi-nor/spi-nor.c'
-src = open(path).read()
-if 'fm25q64' in src:
-    print('already present')
-    raise SystemExit(0)
-pat = re.compile(r'^(\s*)\{ "w25q64",.*$', re.M)
-m = pat.search(src)
-if not m:
-    raise SystemExit('FATAL: anchor { "w25q64" not found in spi-nor.c')
-entry = m.group(1) + '{ "fm25q64", INFO(0xa14017, 0, 64 * 1024, 128, 0) },\n'
-src = src[:m.start()] + entry + src[m.start():]
-open(path, 'w').write(src)
-print('patched: fm25q64 inserted before w25q64')
-PY
-
 log "overlay files"
 mkdir -p files
 cp -a "$REPO_DIR/files/." files/
@@ -117,6 +99,27 @@ done
 
 log "download"
 make download -j"$(nproc)" || true
+
+log "patch spi-nor: add Fudan FM25Q64 (JEDEC a1 4017, 8MiB) support"
+make target/linux/prepare -j"$(nproc)" || { echo "FATAL: target/linux/prepare failed" >&2; exit 1; }
+KDIR=$(ls -d build_dir/target-*/linux-ar71xx*/linux-4.14* 2>/dev/null | head -n1)
+[ -n "$KDIR" ] || { echo "FATAL: kernel source dir not found" >&2; exit 1; }
+python3 - "$KDIR" <<'PY'
+import os, re, sys
+path = os.path.join(sys.argv[1], 'drivers/mtd/spi-nor/spi-nor.c')
+src = open(path).read()
+if 'fm25q64' in src:
+    print('already present')
+    raise SystemExit(0)
+pat = re.compile(r'^(\s*)\{ "w25q64",.*$', re.M)
+m = pat.search(src)
+if not m:
+    raise SystemExit('FATAL: anchor { "w25q64" not found in spi-nor.c')
+entry = m.group(1) + '{ "fm25q64", INFO(0xa14017, 0, 64 * 1024, 128, 0) },\n'
+src = src[:m.start()] + entry + src[m.start():]
+open(path, 'w').write(src)
+print('patched:', path)
+PY
 
 log "build (this takes a while)"
 if ! make -j"$(nproc)" 2>&1 | tee "$OUT/build.log"; then
