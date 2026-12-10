@@ -6,8 +6,7 @@ local http = require "luci.http"
 local MC = "/usr/bin/modemctl"
 
 function index()
-	entry({"admin", "modem"}, firstchild(), "4G 工具箱", 60).dependent = false
-	entry({"admin", "modem", "tool"}, call("action_tool"), nil).leaf = true
+	entry({"admin", "network", "modem"}, call("action_tool"), "4G 工具箱", 61).leaf = true
 end
 
 local function run(args)
@@ -54,8 +53,22 @@ local function kv(raw)
 
 	t.cops = raw:match('%+COPS:%s*%d+,%d+,"([^"]*)"') or ""
 	t.act = raw:match('%+COPS:%s*%d+,%d+,"[^"]*",(%d+)') or ""
-	t.band = raw:match('"band",([^%s"]+)') or ""
+	local gsm, lte = raw:match('"band",([%w]+),([%w]+)')
+	if gsm and lte then
+		t.band = gsm .. "," .. lte
+		t.lte = lte
+	else
+		t.band = raw:match('"band",([^%s"]+)') or ""
+		t.lte = ""
+	end
 	return t
+end
+
+local function sms_stat(s)
+	if s:find("UNREAD") then return "unread", "未读" end
+	if s:find("UNSENT") then return "unsent", "待发送" end
+	if s:find("SENT") then return "sent", "已发送" end
+	return "read", "已读"
 end
 
 local function sms_parse(raw)
@@ -64,7 +77,9 @@ local function sms_parse(raw)
 		local idx, stat, num, _, time = line:match('%+CMGL:%s*(%d+),"([^"]*)","([^"]*)",([^,]*),"([^"]*)"')
 		if idx then
 			if pending then list[#list] = pending end
-			pending = { idx = idx, stat = stat, num = num, time = time, body = "" }
+			local cls, label = sms_stat(stat)
+			pending = { idx = idx, stat = stat, cls = cls, label = label,
+			            num = num, time = time, body = "" }
 		elseif pending and line ~= "" and line ~= "OK"
 			and not line:match("^%s*$") and not line:find("^AT") then
 			pending.body = line
