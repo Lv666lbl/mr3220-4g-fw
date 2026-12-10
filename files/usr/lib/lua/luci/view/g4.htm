@@ -1,0 +1,173 @@
+<%+header%>
+<h2 name="content">4G 工具箱</h2>
+
+<% if msg then %>
+<div class="cbi-section" style="background:#fffbe6;border:1px solid #e0c96a;padding:8px;white-space:pre-wrap;"><%=msg%></div>
+<% end %>
+
+<div class="cbi-section">
+	<h3>模组状态</h3>
+	<table class="cbi-section-table">
+		<tr class="tr"><td class="td" width="30%">型号</td><td class="td"><%=st.model ~= "" and st.model or "—"%></td></tr>
+		<tr class="tr"><td class="td">固件</td><td class="td"><%=st.rev ~= "" and st.rev or "—"%></td></tr>
+		<tr class="tr"><td class="td">IMEI</td><td class="td"><%=st.imei ~= "" and st.imei or "—"%></td></tr>
+		<tr class="tr"><td class="td">SIM</td><td class="td"><%=st.sim ~= "" and st.sim or "未检测到"%></td></tr>
+		<tr class="tr"><td class="td">信号 CSQ</td><td class="td"><%=st.csq ~= "" and st.csq or "—"%></td></tr>
+		<tr class="tr"><td class="td">注册状态</td><td class="td"><%=st.creg ~= "" and st.creg or "—"%></td></tr>
+		<tr class="tr"><td class="td">运营商</td><td class="td"><%=st.cops ~= "" and st.cops or "—"%></td></tr>
+		<tr class="tr"><td class="td">当前频段配置</td><td class="td"><%=st.band ~= "" and st.band or "—"%></td></tr>
+	</table>
+</div>
+
+<div class="cbi-section">
+	<h3>短信</h3>
+	<% if #sms == 0 then %>
+		<p>收件箱为空（或 SIM 未就绪）。</p>
+	<% else %>
+	<table class="cbi-section-table">
+		<tr class="tr cbi-rowstyle-2"><th class="th">#</th><th class="th">号码</th><th class="th">时间</th><th class="th">内容</th><th class="th">操作</th></tr>
+		<% for _, s in ipairs(sms) do %>
+		<tr class="tr">
+			<td class="td"><%=s.idx%></td>
+			<td class="td sms-num" data-hex="<%=s.num%>"></td>
+			<td class="td"><%=s.time%></td>
+			<td class="td sms-body" data-hex="<%=s.body%>"></td>
+			<td class="td">
+				<form method="post" style="display:inline">
+					<input type="hidden" name="action" value="sms_del">
+					<input type="hidden" name="idx" value="<%=s.idx%>">
+					<input type="submit" class="cbi-button cbi-button-remove" value="删除">
+				</form>
+			</td>
+		</tr>
+		<% end %>
+	</table>
+	<% end %>
+
+	<h3>发送短信</h3>
+	<form method="post" class="cbi-section">
+		<input type="hidden" name="action" value="sms_send">
+		<div class="cbi-value"><label class="cbi-value-title">号码</label>
+			<div class="cbi-value-field"><input type="text" name="num_plain" id="num_plain" class="cbi-input-text" placeholder="13800138000"></div></div>
+		<div class="cbi-value"><label class="cbi-value-title">内容</label>
+			<div class="cbi-value-field"><textarea name="txt_plain" id="txt_plain" class="cbi-input-textarea" rows="3"></textarea></div></div>
+		<input type="hidden" name="num" id="num"><input type="hidden" name="txt" id="txt">
+		<div class="cbi-page-actions"><input type="submit" class="cbi-button cbi-button-apply" value="发送" onclick="return prepSms()"></div>
+	</form>
+</div>
+
+<div class="cbi-section">
+	<h3>锁频段（LTE band mask）</h3>
+	<form method="post">
+		<input type="hidden" name="action" value="band_set">
+		<div class="cbi-value"><label class="cbi-value-title">掩码</label>
+			<div class="cbi-value-field">
+				<input type="text" name="mask" id="mask" class="cbi-input-text" placeholder="0x0 或 0xE0000000000" style="width:18em">
+				<div class="cbi-value-description">
+					十六进制掩码：B1=1、B3=4、B5=0x10、B8=0x80、B34=0x200000000、B38=0x8000000000、B39=0x10000000000、B40=0x80000000000、B41=0x100000000000。多个频段相加。恢复默认掩码填 0。
+				</div>
+			</div></div>
+		<div class="cbi-page-actions">
+			<input type="submit" class="cbi-button cbi-button-apply" value="设置">
+			<input type="submit" class="cbi-button cbi-button-reset" value="恢复全频段" onclick="this.form.elements['action'].value='band_clear'">
+		</div>
+	</form>
+</div>
+
+<div class="cbi-section">
+	<h3>锁小区（EARFCN + PCI）</h3>
+	<form method="post">
+		<input type="hidden" name="action" value="lock_set">
+		<div class="cbi-value"><label class="cbi-value-title">EARFCN</label>
+			<div class="cbi-value-field"><input type="text" name="earfcn" class="cbi-input-text" placeholder="1650" style="width:12em"></div></div>
+		<div class="cbi-value"><label class="cbi-value-title">PCI</label>
+			<div class="cbi-value-field"><input type="text" name="pci" class="cbi-input-text" placeholder="128" style="width:12em"></div></div>
+		<div class="cbi-page-actions">
+			<input type="submit" class="cbi-button cbi-button-apply" value="锁定">
+			<input type="submit" class="cbi-button cbi-button-reset" value="解除锁定" onclick="this.form.elements['action'].value='lock_clear'">
+		</div>
+	</form>
+</div>
+
+<div class="cbi-section">
+	<h3>IMEI</h3>
+	<form method="post">
+		<input type="hidden" name="action" value="imei_set">
+		<div class="cbi-value"><label class="cbi-value-title">新 IMEI</label>
+			<div class="cbi-value-field"><input type="text" name="imei" class="cbi-input-text" maxlength="15" placeholder="15 位数字" style="width:16em"></div></div>
+		<div class="cbi-page-actions"><input type="submit" class="cbi-button cbi-button-apply" value="写入" onclick="return confirm('写入 IMEI 有风险，确认继续？')"></div>
+	</form>
+</div>
+
+<div class="cbi-section">
+	<h3>原始 AT 命令</h3>
+	<form method="post">
+		<input type="hidden" name="action" value="at_raw">
+		<div class="cbi-value"><label class="cbi-value-title">命令</label>
+			<div class="cbi-value-field"><input type="text" name="cmd" class="cbi-input-text" placeholder="AT+QENG=&quot;servingcell&quot;" style="width:32em"></div></div>
+		<div class="cbi-page-actions"><input type="submit" class="cbi-button" value="执行"></div>
+	</form>
+</div>
+
+<script type="text/javascript">
+function h2u(hex) {
+	if (!hex) return '';
+	var out = '';
+	for (var i = 0; i + 3 < hex.length + 1 && i + 4 <= hex.length; i += 4) {
+		var code = parseInt(hex.substr(i, 4), 16);
+		if (isNaN(code)) continue;
+		if (code >= 0xD800 && code < 0xDC00 && i + 8 <= hex.length) {
+			var lo = parseInt(hex.substr(i + 4, 4), 16);
+			if (lo >= 0xDC00 && lo < 0xE000) {
+				code = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00);
+				i += 4;
+			}
+		}
+		out += String.fromCharCode(code);
+	}
+	return out;
+}
+function u2h(s) {
+	var out = '';
+	for (var i = 0; i < s.length; i++) {
+		var c = s.charCodeAt(i);
+		if (c >= 0xD800 && c < 0xDC00 && i + 1 < s.length) {
+			var lo = s.charCodeAt(i + 1);
+			if (lo >= 0xDC00 && lo < 0xE000) {
+				c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
+				i++;
+			}
+		}
+		if (c > 0xFFFF) {
+			c -= 0x10000;
+			var hi = 0xD800 + (c >> 10), lw = 0xDC00 + (c & 0x3FF);
+			out += ('0000' + hi.toString(16)).slice(-4) + ('0000' + lw.toString(16)).slice(-4);
+		} else {
+			out += ('0000' + c.toString(16)).slice(-4);
+		}
+	}
+	return out.toUpperCase();
+}
+function prepSms() {
+	var n = document.getElementById('num_plain').value.replace(/\s+/g, '');
+	var t = document.getElementById('txt_plain').value;
+	if (!n || !t) { alert('号码和内容不能为空'); return false; }
+	if (n.charAt(0) === '+') n = n.substr(1);
+	document.getElementById('num').value = u2h(n);
+	document.getElementById('txt').value = u2h(t);
+	return true;
+}
+(function () {
+	var nodes = document.querySelectorAll('.sms-num, .sms-body');
+	for (var i = 0; i < nodes.length; i++) {
+		var e = nodes[i];
+		var hex = e.getAttribute('data-hex');
+		if (hex && /^[0-9A-Fa-f]+$/.test(hex) && hex.length % 4 === 0) {
+			e.textContent = h2u(hex);
+		} else {
+			e.textContent = hex || '';
+		}
+	}
+})();
+</script>
+<%+footer%>
