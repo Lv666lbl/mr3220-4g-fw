@@ -41,6 +41,24 @@ if ! sed -n '/^define Device\/tl-mr3220-v2$/,/^endef$/p' "$FILE" | grep -q 'tpli
 fi
 sed -n '/^define Device\/tl-mr3220-v2$/,/^endef$/p' "$FILE"
 
+log "patch spi-nor: add Fudan FM25Q64 (JEDEC a1 4017, 8MiB) support"
+python3 - <<'PY'
+import re
+path = 'drivers/mtd/spi-nor/spi-nor.c'
+src = open(path).read()
+if 'fm25q64' in src:
+    print('already present')
+    raise SystemExit(0)
+pat = re.compile(r'^(\s*)\{ "w25q64",.*$', re.M)
+m = pat.search(src)
+if not m:
+    raise SystemExit('FATAL: anchor { "w25q64" not found in spi-nor.c')
+entry = m.group(1) + '{ "fm25q64", INFO(0xa14017, 0, 64 * 1024, 128, 0) },\n'
+src = src[:m.start()] + entry + src[m.start():]
+open(path, 'w').write(src)
+print('patched: fm25q64 inserted before w25q64')
+PY
+
 log "overlay files"
 mkdir -p files
 cp -a "$REPO_DIR/files/." files/
