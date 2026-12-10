@@ -52,7 +52,7 @@ table.g4-t tr:hover td{background:#fafcfe}
 <div class="g4-wrap">
 <div class="g4-head">
 	<h2>4G 工具箱</h2>
-	<a class="g4-btn gray" href="<%=luci.dispatcher.build_url('admin','network','modem')%>">刷新</a>
+	<a class="g4-btn gray" href="<%=luci.dispatcher.build_url('admin','network','modem')%>?refresh=1">刷新</a>
 </div>
 
 <% if msg then %><div class="g4-msg"><%=msg%></div><% end %>
