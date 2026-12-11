@@ -8,6 +8,8 @@ local MC = "/usr/bin/modemctl"
 
 function index()
 	entry({"admin", "network", "modem"}, call("action_tool"), "4G 工具箱", 61).leaf = true
+	entry({"admin", "network", "sms"}, call("action_sms"), "短信", 62).leaf = true
+	entry({"admin", "network", "modemjson"}, call("action_ltejson"), nil).leaf = true
 end
 
 local function run(args)
@@ -122,6 +124,57 @@ local function sms_parse(raw)
 	return list
 end
 
+local function fetch_raw(force)
+	local cache = "/tmp/g4.cache"
+	local m = fs.stat(cache)
+	local age = m and (os.time() - (m.mtime or 0)) or 99999
+	if not force and m then
+		-- 先返回旧数据，过期则后台异步刷新，保证页面秒开
+		if age > 45 then
+			os.execute("(/usr/bin/modemctl all > /tmp/g4.cache.tmp 2>/dev/null; " ..
+			           "mv /tmp/g4.cache.tmp /tmp/g4.cache) >/dev/null 2>&1 &")
+		end
+		return fs.readfile(cache) or ""
+	end
+	local raw = run("all")
+	fs.writefile(cache, raw)
+	return raw
+end
+
+function action_ltejson()
+	local st = kv(fetch_raw())
+	http.prepare_content("application/json")
+	http.write_json({
+		model = st.model, rev = st.rev, sim = st.sim, cops = st.cops,
+		state = st.state, bandname = st.bandname, bandno = st.bandno,
+		earfcn = st.earfcn, pci = st.pci, csq = st.csq,
+		rsrp = st.rsrp, rsrq = st.rsrq, sinr = st.sinr,
+		imei = st.imei, iccid = st.iccid, mcc = st.mcc, mnc = st.mnc,
+		cellid = st.cellid, duplex = st.duplex
+	})
+end
+
+function action_sms()
+	local act = http.formvalue("action") or ""
+	local msg = ""
+	if act == "sms_send" then
+		local num = http.formvalue("num") or ""
+		local txt = http.formvalue("txt") or ""
+		local out = run(string.format([[sms_send "%s" "%s"]], num, txt))
+		msg = out:find("%+CMGS:") and "短信已发送" or ("发送失败：" .. out:gsub("%s+$", ""))
+	elseif act == "sms_del" then
+		local idx = http.formvalue("idx") or ""
+		local out = run("sms_del " .. idx)
+		msg = out:find("OK") and ("已删除 #" .. idx) or ("删除失败：" .. out)
+	end
+
+	local raw = fetch_raw(act ~= "" or http.formvalue("refresh") ~= nil)
+	local st = kv(raw)
+	local sms = sms_parse(raw)
+
+	luci.template.render("g4sms", { st = st, sms = sms, msg = msg })
+end
+
 function action_tool()
 	local msg = nil
 	local act = http.formvalue("action") or ""
@@ -178,16 +231,7 @@ function action_tool()
 		msg = "AT 返回：\n" .. out
 	end
 
-	local raw
-	local cache = "/tmp/g4.cache"
-	local st_m = fs.stat(cache)
-	if act == "" and st_m and (os.time() - (st_m.mtime or 0)) < 30
-	   and not http.formvalue("refresh") then
-		raw = fs.readfile(cache) or ""
-	else
-		raw = run("all")
-		fs.writefile(cache, raw)
-	end
+	local raw = fetch_raw(act ~= "" or http.formvalue("refresh") ~= nil)
 	local st = kv(raw)
 	local sms = sms_parse(raw)
 
