@@ -77,14 +77,15 @@ table.g4-t tr:hover td{background:#fafcfe}
 </div>
 
 <div class="g4-tabs" id="g4tabs">
-	<a href="#" data-t="sms" class="on">短信管理</a>
-	<a href="#" data-t="band">锁频段</a>
+	<a href="<%=luci.dispatcher.build_url('admin','network','sms')%>">短信 ↗</a>
+	<a href="#" data-t="band" class="on">锁频段</a>
 	<a href="#" data-t="cell">锁小区</a>
 	<a href="#" data-t="dev">设备与调试</a>
 </div>
 
-<!-- ===================== 短信 ===================== -->
-<div class="g4-pane on" id="p-sms">
+<!-- ===================== 短信已独立成页面，此处隐藏 ===================== -->
+<div class="g4-pane" id="p-sms"></div>
+<% if false then %>
 	<div class="g4-box">
 		<h3>短信列表（共 <%=#sms%> 条）</h3>
 		<div class="bd">
@@ -139,6 +140,7 @@ table.g4-t tr:hover td{background:#fafcfe}
 </div>
 
 <!-- ===================== 锁频段 ===================== -->
+<% end %>
 <div class="g4-pane" id="p-band">
 	<div class="g4-box">
 		<h3>LTE 频段选择</h3>
@@ -269,13 +271,15 @@ function tabs(){
 	var links = document.querySelectorAll("#g4tabs a");
 	for (var i = 0; i < links.length; i++) {
 		links[i].onclick = function(e){
+			if (!this.getAttribute("data-t")) return true;
 			e.preventDefault();
 			var t = this.getAttribute("data-t");
 			for (var j = 0; j < links.length; j++) links[j].className = "";
 			this.className = "on";
 			var panes = document.querySelectorAll(".g4-pane");
 			for (var k = 0; k < panes.length; k++) panes[k].className = "g4-pane";
-			document.getElementById("p-" + t).className = "g4-pane on";
+			var p = document.getElementById("p-" + t);
+			if (p) p.className = "g4-pane on";
 			return false;
 		};
 	}
