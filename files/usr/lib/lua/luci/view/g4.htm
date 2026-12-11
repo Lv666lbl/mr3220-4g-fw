@@ -1,5 +1,23 @@
 <%+header%>
 <style type="text/css">
+/* 左侧竖向菜单（仅宽屏生效） */
+@media (min-width: 900px) {
+	body { padding-left: 196px; }
+	ul#topmenu {
+		position: fixed !important; left: 0; top: 48px; bottom: 0; width: 196px;
+		display: block !important; background: #22303f; overflow-y: auto;
+		margin: 0; padding: 0; z-index: 90; border-right: 1px solid #16222e;
+	}
+	ul#topmenu > li { float: none !important; display: block; border-bottom: 1px solid rgba(255,255,255,.07); margin: 0; }
+	ul#topmenu > li > a { display: block !important; padding: 11px 18px; color: #c8d5e0 !important; text-decoration: none; }
+	ul#topmenu > li > a:hover { background: #2b3d51; color: #fff !important; }
+	ul#topmenu > li > ul { position: static !important; display: none; background: #1a2634; border: 0 !important; box-shadow: none !important; padding: 0; min-width: 0; }
+	ul#topmenu > li:hover > ul, ul#topmenu > li.open > ul { display: block !important; }
+	ul#topmenu > li > ul > li > a { display: block !important; padding: 9px 18px 9px 32px; color: #9fb3c5 !important; font-size: 12px; text-decoration: none; }
+	ul#topmenu > li > ul > li > a:hover { background: #26374a; color: #fff !important; }
+}
+</style>
+<style type="text/css">
 .g4-wrap{max-width:1000px}
 .g4-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
 .g4-head h2{margin:0;padding:0;border:0;font-size:20px}
@@ -60,10 +78,20 @@ table.g4-t tr:hover td{background:#fafcfe}
 <div class="g4-cards">
 	<div class="g4-card"><div class="k">模组型号</div><div class="v"><%=st.model ~= "" and st.model or "—"%> <small><%=st.rev%></small></div></div>
 	<div class="g4-card"><div class="k">IMEI</div><div class="v"><%=st.imei ~= "" and st.imei or "—"%></div></div>
+	<div class="g4-card"><div class="k">ICCID</div><div class="v" style="font-size:12px"><%=st.iccid ~= "" and st.iccid or "—"%></div></div>
 	<div class="g4-card"><div class="k">SIM 卡</div><div class="v"><%=st.sim ~= "" and st.sim or "—"%></div></div>
-	<div class="g4-card"><div class="k">信号强度</div><div class="v"><%=st.csq ~= "" and st.csq or "—"%></div></div>
+	<div class="g4-card"><div class="k">信号 CSQ</div><div class="v"><%=st.csq ~= "" and st.csq or "—"%></div></div>
 	<div class="g4-card"><div class="k">网络注册</div><div class="v"><%=st.creg ~= "" and st.creg or "—"%></div></div>
 	<div class="g4-card"><div class="k">运营商</div><div class="v"><%=st.cops ~= "" and st.cops or "—"%></div></div>
+	<div class="g4-card"><div class="k">连接状态</div><div class="v"><%=st.state ~= "" and st.state or "—"%></div></div>
+	<div class="g4-card"><div class="k">LTE 频段</div><div class="v"><%=st.bandname ~= "" and st.bandname or ("B" .. st.bandno)%></div></div>
+	<div class="g4-card"><div class="k">EARFCN</div><div class="v"><%=st.earfcn ~= "" and st.earfcn or "—"%></div></div>
+	<div class="g4-card"><div class="k">PCI</div><div class="v"><%=st.pci ~= "" and st.pci or "—"%></div></div>
+	<div class="g4-card"><div class="k">小区 ID</div><div class="v" style="font-size:12px"><%=st.cellid ~= "" and st.cellid or "—"%></div></div>
+	<div class="g4-card"><div class="k">RSRP</div><div class="v"><%=st.rsrp ~= "" and st.rsrp or "—"%> <small>dBm</small></div></div>
+	<div class="g4-card"><div class="k">RSRQ</div><div class="v"><%=st.rsrq ~= "" and st.rsrq or "—"%> <small>dB</small></div></div>
+	<div class="g4-card"><div class="k">SINR</div><div class="v"><%=st.sinr ~= "" and st.sinr or "—"%> <small>dB</small></div></div>
+	<div class="g4-card"><div class="k">双工模式</div><div class="v"><%=st.duplex ~= "" and st.duplex or "—"%> <small>MCC <%=st.mcc%>-<%=st.mnc%></small></div></div>
 </div>
 
 <div class="g4-tabs" id="g4tabs">
@@ -169,7 +197,8 @@ table.g4-t tr:hover td{background:#fafcfe}
 				<input type="hidden" name="action" value="lock_clear">
 				<button class="g4-btn gray" type="submit">解除锁定</button>
 			</form>
-			<p class="g4-hint">EARFCN 与 PCI 可在「原始 AT」里执行 AT+QENG="servingcell" 查询。锁小区后模组只驻留该小区，信号差时会掉网，请谨慎使用。</p>
+			<p class="g4-hint">EARFCN 与 PCI 可在「设备与调试」里执行 AT+QENG="servingcell" 查询。<br>
+			<b style="color:#c0392b">注意：</b>本机固件 EC200TCNLBR02A03M16 实测对 AT+QNWLOCK 一律返回 ERROR，说明厂商屏蔽了锁小区功能。写入会失败并在上方显示模组原始错误。</p>
 		</div>
 	</div>
 </div>
