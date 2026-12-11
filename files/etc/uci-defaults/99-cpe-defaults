@@ -44,6 +44,12 @@ fi
 uci set firewall.@defaults[0].flow_offloading='1'
 uci set firewall.@defaults[0].flow_offloading_hw='0'
 
+# 全局左侧竖向菜单（bootstrap 主题）
+H=/usr/lib/lua/luci/view/themes/bootstrap/header.htm
+if [ -f "$H" ] && ! grep -q sidebar.css "$H"; then
+	sed -i 's#</head>#<link rel="stylesheet" href="/luci-static/sidebar.css"/>\n</head>#' "$H"
+fi
+
 uci set dropbear.@dropbear[0].PasswordAuth='on' 2>/dev/null
 uci commit
 exit 0
