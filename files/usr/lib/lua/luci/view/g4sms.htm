@@ -1,0 +1,188 @@
+<%+header%>
+<style type="text/css">
+.g4s-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.g4s-head h2{margin:0;padding:0;border:0;font-size:20px}
+.g4s-msg{background:#eaf7ea;border:1px solid #8bc34a;color:#2e5c2e;padding:10px 12px;border-radius:4px;margin-bottom:12px;white-space:pre-wrap;font-family:monospace;font-size:12px}
+.g4s-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:14px}
+.g4s-card{background:#fff;border:1px solid #d7dce0;border-radius:6px;padding:9px 12px}
+.g4s-card .k{font-size:11px;color:#7b8794;text-transform:uppercase;letter-spacing:.4px}
+.g4s-card .v{font-size:15px;font-weight:600;color:#243b53;margin-top:3px;word-break:break-all}
+.g4s-tabs{display:flex;gap:2px;border-bottom:2px solid #4a90d9;margin-bottom:14px;flex-wrap:wrap}
+.g4s-tabs a{padding:7px 15px;background:#eef3f8;color:#486581;text-decoration:none;border-radius:4px 4px 0 0;font-size:13px}
+.g4s-tabs a.on{background:#4a90d9;color:#fff;font-weight:600}
+table.g4s-t{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+table.g4s-t th{text-align:left;padding:8px;background:#f7f9fb;border-bottom:1px solid #e4e9ee;color:#627d98;font-size:12px}
+table.g4s-t td{padding:8px;border-bottom:1px solid #eef2f6;vertical-align:top}
+table.g4s-t tr:hover td{background:#fafcfe}
+.g4s-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px}
+.b-unread{background:#ffe8e8;color:#c0392b}
+.b-read{background:#eef2f6;color:#627d98}
+.b-sent{background:#e8f5e9;color:#2e7d32}
+.b-unsent{background:#fff4e5;color:#b26a00}
+.g4s-filter{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.g4s-filter button{padding:5px 12px;border:1px solid #cbd5e0;background:#fff;border-radius:14px;font-size:12px;cursor:pointer;color:#486581}
+.g4s-filter button.on{background:#4a90d9;border-color:#4a90d9;color:#fff}
+.g4s-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.g4s-row label{min-width:64px;font-size:13px;color:#486581}
+.g4s-input{border:1px solid #cbd5e0;border-radius:4px;padding:6px 9px;font-size:13px;flex:1;min-width:120px}
+.g4s-btn{border:1px solid #4a90d9;background:#4a90d9;color:#fff;border-radius:4px;padding:7px 16px;font-size:13px;cursor:pointer}
+.g4s-btn.gray{border-color:#cbd5e0;background:#fff;color:#486581}
+.g4s-btn.danger{border-color:#e05252;background:#fff;color:#c0392b}
+.g4s-hint{font-size:11px;color:#829ab1;margin-top:6px}
+.g4s-box{background:#fff;border:1px solid #d7dce0;border-radius:6px;margin-bottom:14px}
+.g4s-box h3{margin:0;padding:9px 14px;font-size:13px;background:#f4f7fa;border-bottom:1px solid #e4e9ee;color:#334e68}
+.g4s-box .bd{padding:12px 14px}
+</style>
+
+<div style="max-width:1000px">
+<div class="g4s-head">
+	<h2>短信</h2>
+	<a class="g4s-btn gray" href="<%=luci.dispatcher.build_url('admin','network','sms')%>?refresh=1">刷新</a>
+</div>
+
+<% if msg ~= "" then %><div class="g4s-msg"><%=msg%></div><% end %>
+
+<div class="g4s-cards">
+	<div class="g4s-card"><div class="k">SIM</div><div class="v"><%=st.sim ~= "" and st.sim or "—"%></div></div>
+	<div class="g4s-card"><div class="k">信号</div><div class="v"><%=st.csq ~= "" and st.csq or "—"%></div></div>
+	<div class="g4s-card"><div class="k">注册</div><div class="v"><%=st.creg ~= "" and st.creg or "—"%></div></div>
+	<div class="g4s-card"><div class="k">运营商</div><div class="v"><%=st.cops ~= "" and st.cops or "—"%></div></div>
+	<div class="g4s-card"><div class="k">短信数</div><div class="v"><%=#sms%></div></div>
+</div>
+
+<div class="g4s-box">
+	<h3>收件箱</h3>
+	<div class="bd">
+		<div class="g4s-filter" id="g4sfilter">
+			<button class="on" data-f="all">全部</button>
+			<button data-f="unread">未读</button>
+			<button data-f="read">已读</button>
+			<button data-f="sent">已发送</button>
+		</div>
+		<% if #sms == 0 then %>
+			<p class="g4s-hint">没有短信。若刚插入 SIM，点右上角刷新。</p>
+		<% else %>
+		<table class="g4s-t">
+			<thead><tr><th style="width:44px">#</th><th style="width:76px">状态</th><th style="width:126px">号码</th><th>内容（点击展开）</th><th style="width:130px">时间</th><th style="width:48px"></th></tr></thead>
+			<tbody id="g4sl">
+			<% for _, s in ipairs(sms) do %>
+				<tr data-stat="<%=s.stat%>">
+					<td><%=s.idx%></td>
+					<td><span class="g4s-badge b-<%=s.cls%>"><%=s.label%></span></td>
+					<td class="sms-num" data-hex="<%=s.num%>"></td>
+					<td><div class="sms-body" data-hex="<%=s.body%>"></div><span class="sms-more">展开</span></td>
+					<td style="color:#829ab1;font-size:12px"><%=s.time%></td>
+					<td>
+						<form method="post" style="margin:0">
+							<input type="hidden" name="action" value="sms_del">
+							<input type="hidden" name="idx" value="<%=s.idx%>">
+							<button type="submit" class="g4s-btn danger" style="padding:3px 8px;font-size:11px">删</button>
+						</form>
+					</td>
+				</tr>
+			<% end %>
+			</tbody>
+		</table>
+		<% end %>
+	</div>
+</div>
+
+<div class="g4s-box">
+	<h3>发送短信</h3>
+	<div class="bd">
+		<form method="post" onsubmit="return prepSms()">
+			<input type="hidden" name="action" value="sms_send">
+			<input type="hidden" name="num" id="num">
+			<input type="hidden" name="txt" id="txt">
+			<div class="g4s-row"><label>号码</label><input class="g4s-input" id="num_plain" placeholder="13800138000 或 +8613800138000"></div>
+			<div class="g4s-row"><label>内容</label><textarea class="g4s-input" id="txt_plain" rows="3" placeholder="支持中文"></textarea></div>
+			<div class="g4s-row"><label></label><button class="g4s-btn" type="submit">发送</button><span class="g4s-hint">约需 5-10 秒返回结果</span></div>
+		</form>
+	</div>
+</div>
+</div>
+
+<script type="text/javascript">
+function h2u(hex){
+	if(!hex) return "";
+	var s = "", i = 0;
+	while (i + 4 <= hex.length) {
+		var c = parseInt(hex.substr(i,4),16);
+		if (isNaN(c)) { i += 4; continue; }
+		if (c >= 0xD800 && c < 0xDC00 && i + 8 <= hex.length) {
+			var lo = parseInt(hex.substr(i+4,4),16);
+			if (lo >= 0xDC00 && lo < 0xE000) { c = 0x10000 + ((c-0xD800)<<10) + (lo-0xDC00); i += 4; }
+		}
+		s += String.fromCharCode(c);
+		i += 4;
+	}
+	return s;
+}
+function u2h(str){
+	var out = "";
+	for (var i = 0; i < str.length; i++) {
+		var c = str.charCodeAt(i);
+		if (c >= 0xD800 && c < 0xDC00 && i + 1 < str.length) {
+			var lo = str.charCodeAt(i+1);
+			if (lo >= 0xDC00 && lo < 0xE000) { c = 0x10000 + ((c-0xD800)<<10) + (lo-0xDC00); i++; }
+		}
+		if (c > 0xFFFF) {
+			c -= 0x10000;
+			out += ("0000" + (0xD800 + (c>>10)).toString(16)).slice(-4);
+			out += ("0000" + (0xDC00 + (c & 0x3FF)).toString(16)).slice(-4);
+		} else {
+			out += ("0000" + c.toString(16)).slice(-4);
+		}
+	}
+	return out.toUpperCase();
+}
+function statKey(s){
+	if (s.indexOf("UNREAD") >= 0) return "unread";
+	if (s.indexOf("UNSENT") >= 0) return "unsent";
+	if (s.indexOf("SENT") >= 0) return "sent";
+	return "read";
+}
+function prepSms(){
+	var n = document.getElementById("num_plain").value.replace(/[\s\-]/g, "");
+	var t = document.getElementById("txt_plain").value;
+	if (!n || !t) { alert("号码和内容不能为空"); return false; }
+	if (n.charAt(0) === "+") n = n.substr(1);
+	document.getElementById("num").value = u2h(n);
+	document.getElementById("txt").value = u2h(t);
+	return true;
+}
+(function(){
+	var nodes = document.querySelectorAll(".sms-num, .sms-body");
+	for (var i = 0; i < nodes.length; i++) {
+		var h = nodes[i].getAttribute("data-hex");
+		nodes[i].textContent = (h && /^[0-9A-Fa-f]+$/.test(h)) ? h2u(h) : (h || "");
+	}
+	var bodies = document.querySelectorAll(".sms-body");
+	for (var j = 0; j < bodies.length; j++) {
+		(function(el){
+			var more = el.nextSibling;
+			el.onclick = function(){
+				var open = el.className.indexOf("open") >= 0;
+				el.className = open ? "sms-body" : "sms-body open";
+				if (more && more.className === "sms-more") more.textContent = open ? "展开" : "收起";
+			};
+		})(bodies[j]);
+	}
+	var btns = document.querySelectorAll("#g4sfilter button");
+	var rows = document.querySelectorAll("#g4sl tr");
+	function apply(f){
+		for (var i = 0; i < rows.length; i++) {
+			var k = statKey(rows[i].getAttribute("data-stat") || "");
+			rows[i].style.display = (f === "all" || f === k) ? "" : "none";
+		}
+	}
+	for (var b = 0; b < btns.length; b++) {
+		btns[b].onclick = function(){
+			for (var x = 0; x < btns.length; x++) btns[x].className = "";
+			this.className = "on";
+			apply(this.getAttribute("data-f"));
+		};
+	}
+})();
+</script>
+<%+footer%>
