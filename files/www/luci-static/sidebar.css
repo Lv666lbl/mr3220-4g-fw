@@ -39,7 +39,6 @@
 	}
 
 	ul#topmenu > li > a:hover,
-	ul#topmenu > li.active > a,
 	ul#topmenu > li.open > a {
 		background: #2b3d51 !important;
 		color: #ffffff !important;
@@ -59,7 +58,6 @@
 		border-radius: 0 !important;
 	}
 
-	ul#topmenu > li:hover > ul,
 	ul#topmenu > li.open > ul,
 	ul#topmenu > li.active > ul {
 		display: block !important;
@@ -101,3 +99,77 @@
 		padding-left: 0 !important;
 	}
 }
+
+/* ===== 概览页注入的 4G LTE 区块 ===== */
+.g4s-wrap {
+	margin-bottom: 1em;
+}
+
+.g4s-wrap > h3 {
+	margin: 0 0 .6em 0;
+}
+
+.g4s-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+	gap: 8px;
+}
+
+.g4s-item {
+	background: #f7f9fb;
+	border: 1px solid #e1e8ef;
+	border-radius: 4px;
+	padding: 7px 10px;
+	line-height: 1.4;
+}
+
+.g4s-item span {
+	display: block;
+	font-size: 11px;
+	color: #7b8794;
+}
+
+.g4s-item b {
+	display: block;
+	font-size: 14px;
+	color: #243b53;
+	font-weight: 600;
+	word-break: break-all;
+}
+
+/* ===== 短信长内容折叠 ===== */
+.sms-body {
+	cursor: pointer;
+	max-height: 3.2em;
+	overflow: hidden;
+	position: relative;
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.sms-body::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 1.4em;
+	background: linear-gradient(rgba(255, 255, 255, 0), #fff);
+}
+
+.sms-body.open {
+	max-height: none;
+}
+
+.sms-body.open::after {
+	display: none;
+}
+
+.sms-more {
+	font-size: 11px;
+	color: #4a90d9;
+	cursor: pointer;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
