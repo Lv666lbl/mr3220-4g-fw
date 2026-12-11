@@ -1,0 +1,103 @@
+/* LuCI bootstrap 主题：顶部菜单改为左侧竖向侧栏（仅宽屏） */
+@media (min-width: 900px) {
+	body {
+		padding-left: 200px !important;
+	}
+
+	ul#topmenu {
+		position: fixed !important;
+		left: 0;
+		top: 0;
+		bottom: 0;
+		width: 200px;
+		display: block !important;
+		float: none !important;
+		background: #22303f;
+		overflow-y: auto;
+		overflow-x: hidden;
+		margin: 0 !important;
+		padding: 8px 0 !important;
+		z-index: 1000;
+		border-right: 1px solid #16222e;
+	}
+
+	ul#topmenu > li {
+		float: none !important;
+		display: block !important;
+		position: relative;
+		margin: 0 !important;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	}
+
+	ul#topmenu > li > a {
+		display: block !important;
+		padding: 11px 18px !important;
+		color: #c8d5e0 !important;
+		text-decoration: none !important;
+		background: transparent !important;
+		border-radius: 0 !important;
+	}
+
+	ul#topmenu > li > a:hover,
+	ul#topmenu > li.active > a,
+	ul#topmenu > li.open > a {
+		background: #2b3d51 !important;
+		color: #ffffff !important;
+	}
+
+	/* 二级菜单：展开在侧栏内，不再浮层 */
+	ul#topmenu > li > ul {
+		position: static !important;
+		float: none !important;
+		display: none !important;
+		min-width: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		background: #1a2634 !important;
+		border: 0 !important;
+		box-shadow: none !important;
+		border-radius: 0 !important;
+	}
+
+	ul#topmenu > li:hover > ul,
+	ul#topmenu > li.open > ul,
+	ul#topmenu > li.active > ul {
+		display: block !important;
+	}
+
+	ul#topmenu > li > ul > li {
+		display: block !important;
+		float: none !important;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+	}
+
+	ul#topmenu > li > ul > li > a {
+		display: block !important;
+		padding: 9px 18px 9px 32px !important;
+		color: #9fb3c5 !important;
+		font-size: 12px;
+		text-decoration: none !important;
+		white-space: normal;
+	}
+
+	ul#topmenu > li > ul > li > a:hover {
+		background: #26374a !important;
+		color: #ffffff !important;
+	}
+
+	/* header 里的标题与右侧工具条跟随内容区 */
+	body > header,
+	header {
+		padding-left: 0 !important;
+	}
+
+	header h1 {
+		padding-left: 0 !important;
+	}
+
+	/* 窄容器不再需要额外留白 */
+	.container,
+	.main {
+		padding-left: 0 !important;
+	}
+}
