@@ -1,48 +1,56 @@
 #!/bin/sh
 # 4G modem helper for Quectel EC200T (AT port)
-# busybox 无 usleep 且 sleep 不支持小数，故用「一次写入全部命令 + 固定等待」策略
+# 关键：同一时刻只允许一个进程读 AT 口，否则字符会被多个 reader 瓜分导致乱码
 DEV="${MODEM_DEV:-/dev/ttyUSB2}"
-BAUD="${MODEM_BAUD:-115200}"
-RX=/tmp/at.rx
+RX=/tmp/at.rx.$$
 
-_setup() {
-	stty -F "$DEV" "$BAUD" raw -echo -crtscts clocal 2>/dev/null
-}
+# 串行锁（busybox flock）
+exec 9> /var/lock/modem.lock
+flock -x 9 2>/dev/null
+
+# 清理上次残留的 reader
+for p in $(ps w 2>/dev/null | grep -F "cat $DEV" | grep -v grep | awk '{print $1}'); do
+	kill -9 "$p" 2>/dev/null
+done
+
+cleanup() { rm -f "$RX"; }
+trap cleanup EXIT INT TERM
 
 # at <cmd> [等待秒数]
 at() {
-	_setup
+	_c="$1"; _t="${2:-3}"
 	: > "$RX"
 	cat "$DEV" > "$RX" 2>/dev/null &
-	_pid=$!
+	_p=$!
 	sleep 1
-	printf '%s\r' "$1" > "$DEV" 2>/dev/null
-	sleep "${2:-1}"
-	kill "$_pid" 2>/dev/null
-	wait "$_pid" 2>/dev/null
+	exec 3> "$DEV"
+	printf '\r\n' >&3 2>/dev/null
+	sleep 1
+	printf '%s\r\n' "$_c" >&3 2>/dev/null
+	sleep "$_t"
+	exec 3>&-
+	kill -9 "$_p" 2>/dev/null
+	wait "$_p" 2>/dev/null
 	tr -d '\r' < "$RX"
 }
 
-# at_multi <cmd1> <cmd2> ... : 一次性写入，等待全部响应
-# 注意：必须用同一个 fd 写入，避免每次 open/close 触发 DTR 抖动中断模组
+# at_multi <cmd1> <cmd2> ... —— 单 fd 连写，避免多次 open 触发 DTR 抖动
 at_multi() {
-	_setup
 	: > "$RX"
 	cat "$DEV" > "$RX" 2>/dev/null &
-	_pid=$!
+	_p=$!
 	sleep 1
 	exec 3> "$DEV"
 	for c in "$@"; do
-		printf '%s\r' "$c" >&3 2>/dev/null
+		printf '%s\r\n' "$c" >&3 2>/dev/null
 	done
-	sleep "${MODEM_WAIT:-1}"
-	# 响应不全时再补 1 秒（短信多或模组忙）
-	if [ "$(grep -c '^OK' "$RX" 2>/dev/null | tr -d ' ')" -lt 8 ] 2>/dev/null; then
-		sleep 1
+	sleep "${MODEM_WAIT:-2}"
+	if [ "$(grep -c '^OK' "$RX" 2>/dev/null)" -lt 2 ] 2>/dev/null; then
+		sleep 2
 	fi
 	exec 3>&-
-	kill "$_pid" 2>/dev/null
-	wait "$_pid" 2>/dev/null
+	kill "$_p" 2>/dev/null
+	wait "$_p" 2>/dev/null
 	tr -d '\r' < "$RX"
 }
 
@@ -50,34 +58,34 @@ status() {
 	at_multi 'ATI' 'AT+GSN' 'AT+CPIN?' 'AT+CSQ' 'AT+CREG?' 'AT+COPS?' 'AT+QCFG="band"'
 }
 
-# all: 页面加载用，状态 + 短信一次取回
+# all: 页面加载用
 all() {
 	at_multi 'ATI' 'AT+GSN' 'AT+CPIN?' 'AT+CSQ' 'AT+CREG?' 'AT+COPS?' \
-	         'AT+QCFG="band"' 'AT+CMGF=1' 'AT+CSCS="UCS2"' 'AT+CMGL="ALL"'
+	         'AT+QCFG="band"' 'AT+QNWINFO' 'AT+QENG="servingcell"' 'AT+QCCID' \
+	         'AT+CGATT?' 'AT+CMGF=1' 'AT+CSCS="UCS2"' 'AT+CMGL="ALL"'
 }
 
 sms_list() {
-	at_multi 'AT+CMGF=1' 'AT+CSCS="UCS2"' 'AT+CMGL="ALL"'
+	at_multi 'AT+CMGF=1' 'AT+CSCS="UCS2"' 'AT+CPMS?' 'AT+CMGL="ALL"'
 }
 
 # sms_send <ucs2_number> <ucs2_hex_text>
 sms_send() {
-	_setup
 	: > "$RX"
 	cat "$DEV" > "$RX" 2>/dev/null &
-	_pid=$!
+	_p=$!
 	sleep 1
 	exec 3> "$DEV"
-	printf 'AT+CMGF=1\r' >&3 2>/dev/null
-	printf 'AT+CSCS="UCS2"\r' >&3 2>/dev/null
+	printf 'AT+CMGF=1\r\n' >&3 2>/dev/null
+	printf 'AT+CSCS="UCS2"\r\n' >&3 2>/dev/null
 	sleep 1
-	printf 'AT+CMGS="%s"\r' "$1" >&3 2>/dev/null
-	sleep 1
+	printf 'AT+CMGS="%s"\r\n' "$1" >&3 2>/dev/null
+	sleep 2
 	printf '%s\032' "$2" >&3 2>/dev/null
-	sleep 6
+	sleep 8
 	exec 3>&-
-	kill "$_pid" 2>/dev/null
-	wait "$_pid" 2>/dev/null
+	kill "$_p" 2>/dev/null
+	wait "$_p" 2>/dev/null
 	tr -d '\r' < "$RX"
 }
 
@@ -88,6 +96,12 @@ case "$1" in
 	sms_send)  sms_send "$2" "$3" ;;
 	sms_del)   at "AT+CMGD=$2" 2 ;;
 	imei)      at 'AT+GSN' 1 ;;
+	band_read) at 'AT+QCFG="band"' 3 ;;
+	band_set)  at "AT+QCFG=\"band\",0,$2" 3 ;;
+	band_clear) at 'AT+QCFG="band",0,0' 3 ;;
+	cell_lock) at "AT+QNWLOCK=\"common/4g\",$2,$3" 4 ;;
+	cell_unlock) at 'AT+QNWLOCK="common/4g",0' 4 ;;
+	info)      at_multi 'AT+QENG="servingcell"' 'AT+QNWINFO' 'AT+QCCID' 'AT+CPMS?' ;;
 	imei_set)  at "AT+EGMR=1,7,\"$2\"" 2 ;;
 	signal)    at 'AT+CSQ' 1 ;;
 	at)        at "$2" "${3:-2}" ;;
