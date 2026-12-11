@@ -62,6 +62,34 @@ local function kv(raw)
 		t.band = raw:match('"band",([^%s"]+)') or ""
 		t.lte = ""
 	end
+	-- ICCID
+	t.iccid = raw:match('%+QCCID:%s*([%w]+)') or ""
+	-- 服务小区详情
+	local q = raw:match('+QENG: "servingcell",(.*)')
+	if q then
+		local f = {}
+		for s in q:gmatch('([^,\r\n]+)') do
+			f[#f + 1] = (s:gsub('"', ''))
+		end
+		t.state  = f[1] or ""
+		t.duplex = f[3] or ""
+		t.mcc    = f[4] or ""
+		t.mnc    = f[5] or ""
+		t.cellid = f[6] or ""
+		t.pci    = f[7] or ""
+		t.earfcn = f[8] or ""
+		t.bandno = f[10] or ""
+		t.rsrp   = f[13] or ""
+		t.rsrq   = f[14] or ""
+		t.sinr   = f[16] or ""
+	end
+	local ni = raw:match('%+QNWINFO:%s*(.+)')
+	if ni then
+		t.nwinfo   = (ni:gsub('"', ''))
+		t.bandname = ni:match('"([^"]*BAND[^"]*)"') or ""
+		t.oper     = ni:match('^"[^"]*","([^"]*)"') or ""
+	end
+
 	return t
 end
 
@@ -75,12 +103,14 @@ end
 local function sms_parse(raw)
 	local list, pending = {}, nil
 	for line in (raw .. "\n"):gmatch("([^\n]*)\n") do
-		local idx, stat, num, _, time = line:match('%+CMGL:%s*(%d+),"([^"]*)","([^"]*)",([^,]*),"([^"]*)"')
+		local idx, stat, num, rest = line:match('%+CMGL:%s*(%d+),"([^"]*)",([^,]*),(.*)$')
 		if idx then
 			if pending then list[#list] = pending end
 			local cls, label = sms_stat(stat)
+			local d, h = rest:match('(%d+/%d+/%d+),(%d+:%d+:%d+[%+%-]?%d*)')
+			local t = d and (d .. " " .. h) or rest:gsub('"', '')
 			pending = { idx = idx, stat = stat, cls = cls, label = label,
-			            num = num, time = time, body = "" }
+			            num = num, time = t, body = "" }
 		elseif pending and line ~= "" and line ~= "OK"
 			and not line:match("^%s*$") and not line:find("^AT") then
 			pending.body = line
@@ -107,19 +137,37 @@ function action_tool()
 		msg = out:find("OK") and ("已删除 #" .. idx) or ("删除失败：" .. out)
 	elseif act == "band_set" then
 		local mask = http.formvalue("mask") or ""
-		local out = run(string.format([[at "AT+QCFG=\"band\",0,%s" 2]], mask))
-		msg = out:find("OK") and ("已设置频段掩码 " .. mask) or ("设置失败：" .. out)
+		local hex = mask:match("^0x(%x+)$")
+		if hex then
+			local n = 0
+			for i = 1, #hex do n = n * 16 + tonumber(hex:sub(i, i), 16) end
+			if n > 0 then
+				local out = run(string.format("band_set %.0f", n))
+				msg = out:find("OK") and ("已设置频段掩码 " .. mask .. "（十进制 " .. string.format("%.0f", n) .. "）")
+				      or ("设置失败：" .. out:gsub("%s+$", ""))
+			else
+				local out = run("band_clear")
+				msg = out:find("OK") and "已恢复全频段" or ("操作失败：" .. out)
+			end
+		else
+			msg = "频段掩码格式错误：" .. mask
+		end
 	elseif act == "band_clear" then
-		local out = run([[at "AT+QCFG=\"band\",0,0" 2]])
-		msg = out:find("OK") and "已恢复全频段" or ("操作失败：" .. out)
+		local out = run("band_clear")
+		msg = out:find("OK") and "已恢复全频段（不限制）" or ("操作失败：" .. out:gsub("%s+$", ""))
 	elseif act == "lock_set" then
 		local earfcn = http.formvalue("earfcn") or ""
 		local pci = http.formvalue("pci") or ""
-		local out = run(string.format([[at "AT+QNWLOCK=\"common/4g\",%s,%s" 2]], earfcn, pci))
-		msg = out:find("OK") and ("已锁定 EARFCN " .. earfcn .. " / PCI " .. pci) or ("锁定失败：" .. out)
+		if earfcn:match("^%d+$") and pci:match("^%d+$") then
+			local out = run(string.format("cell_lock %s %s", earfcn, pci))
+			msg = out:find("OK") and ("已锁定 EARFCN " .. earfcn .. " / PCI " .. pci)
+			      or ("模组拒绝该命令（本机固件 EC200TCNLBR02A03M16 疑似不支持 QNWLOCK）：" .. out:gsub("%s+$", ""))
+		else
+			msg = "EARFCN 和 PCI 必须是数字"
+		end
 	elseif act == "lock_clear" then
-		local out = run([[at "AT+QNWLOCK=\"common/4g\",0" 2]])
-		msg = out:find("OK") and "已解除小区锁定" or ("操作失败：" .. out)
+		local out = run("cell_unlock")
+		msg = out:find("OK") and "已解除小区锁定" or ("模组不支持该命令：" .. out:gsub("%s+$", ""))
 	elseif act == "imei_set" then
 		local imei = http.formvalue("imei") or ""
 		local out = run(string.format([[at "AT+EGMR=1,7,\"%s\"" 2]], imei))
